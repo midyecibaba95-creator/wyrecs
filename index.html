@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wyrecs — Kaliteli Roblox Oyunları</title>
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #0b0e1a;
+    --bg2: #111528;
+    --card: #161b33;
+    --accent: #8b5cf6;
+    --accent2: #e946ef;
+    --accent3: #22d3ee;
+    --text: #e8eaf6;
+    --muted: #9aa0c3;
+    --live: #34d399;
+    --offline: #64748b;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --radius: 18px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(1000px 500px at 80% -10%, rgba(139, 92, 246, .18), transparent 60%),
+      radial-gradient(800px 400px at -10% 20%, rgba(34, 211, 238, .12), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== GİRİŞ EKRANI ===== */
+  .gate {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); overflow: hidden;
+  }
+  .gate.hidden { display: none; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .5;
+    animation: drift 14s ease-in-out infinite alternate; }
+  .orb1 { width: 480px; height: 480px; background: #7c3aed; top: -10%; left: -8%; }
+  .orb2 { width: 420px; height: 420px; background: #0891b2; bottom: -15%; right: -6%; animation-delay: -5s; }
+  .orb3 { width: 300px; height: 300px; background: #db2777; top: 40%; left: 55%; animation-delay: -9s; opacity: .35; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(60px,-40px) scale(1.15); } }
+  .gate-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(139,92,246,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139,92,246,.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    animation: gridPulse 6s ease-in-out infinite;
+  }
+  @keyframes gridPulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+  .gate-card {
+    position: relative; z-index: 2;
+    background: rgba(22,27,51,.75); backdrop-filter: blur(20px);
+    border: 1px solid rgba(139,92,246,.4); border-radius: 26px;
+    padding: 48px 42px; max-width: 430px; width: 100%; text-align: center;
+    box-shadow: 0 30px 90px rgba(0,0,0,.6), 0 0 60px rgba(139,92,246,.15);
+    animation: cardIn .7s cubic-bezier(.2,.9,.3,1.15);
+  }
+  @keyframes cardIn { 0% { transform: translateY(50px) scale(.9); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+  .gate-logo {
+    font-size: 3rem; font-weight: 900; letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    background-size: 200%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: logoGlow 4s ease-in-out infinite, hueShift 6s linear infinite;
+    margin-bottom: 4px;
+  }
+  @keyframes logoGlow { 0%,100% { filter: drop-shadow(0 0 12px rgba(139,92,246,.6)); } 50% { filter: drop-shadow(0 0 28px rgba(233,70,239,.7)); } }
+  @keyframes hueShift { to { background-position: 200% 0; } }
+  .gate-sub { color: var(--muted); font-size: .92rem; margin-bottom: 30px; line-height: 1.5; }
+  .gate-input {
+    width: 100%; background: rgba(17,21,40,.9);
+    border: 1px solid rgba(154,160,195,.3); border-radius: 14px;
+    padding: 15px 18px; color: var(--text); font-size: 1.05rem;
+    text-align: center; letter-spacing: 5px; outline: none; margin-bottom: 12px;
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .gate-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(139,92,246,.2), 0 0 30px rgba(139,92,246,.15); }
+  .gate-error { color: var(--danger); font-size: .82rem; min-height: 20px; margin-bottom: 10px; }
+  .gate-card.shake { animation: shake .45s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-12px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-7px)} 80%{transform:translateX(5px)} }
+  .gate-hint { font-size: .75rem; color: #5c6184; margin-top: 20px; }
+
+  /* ===== HEADER ===== */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 40px; position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(14px); background: rgba(11,14,26,.78);
+    border-bottom: 1px solid rgba(139,92,246,.15);
+  }
+  .logo { font-size: 1.55rem; font-weight: 800; letter-spacing: .5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .logo span { font-weight: 300; color: var(--muted); font-size: .9rem; margin-left: 8px; -webkit-text-fill-color: var(--muted); }
+  .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .stats-badge { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); margin-right: 8px; }
+  .stats-badge b { color: var(--text); }
+  .icon-btn { background: transparent; border: 1px solid rgba(154,160,195,.3);
+    color: var(--muted); padding: 8px 14px; border-radius: 999px;
+    font-size: .82rem; cursor: pointer; transition: all .2s; }
+  .icon-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ===== HERO ===== */
+  .hero { text-align: center; padding: 54px 20px 36px; }
+  .hero h1 { font-size: clamp(1.7rem, 4vw, 2.8rem); font-weight: 800; margin-bottom: 12px; }
+  .hero p { color: var(--muted); max-width: 580px; margin: 0 auto 26px; line-height: 1.65; }
+  .typed-wrap {
+    display: inline-block; min-width: 3ch;
+    background: linear-gradient(90deg, var(--accent3), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    border-bottom: 3px solid var(--accent); padding-bottom: 2px;
+  }
+  .typed-wrap::after { content: "▌"; color: var(--accent3); animation: blink .8s steps(1) infinite; -webkit-text-fill-color: var(--accent3); }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ===== FORMLAR ===== */
+  .panel { max-width: 720px; margin: 0 auto 44px; background: var(--card);
+    border: 1px solid rgba(139,92,246,.25); border-radius: var(--radius);
+    padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.4); animation: fadeUp .6s ease both; }
+  @keyframes fadeUp { from { transform: translateY(24px); opacity: 0; } }
+  .panel h2 { font-size: 1.05rem; margin-bottom: 16px; color: var(--accent3); }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-row input, .form-row select, .form-row textarea {
+    flex: 1 1 180px; min-width: 140px; background: var(--bg2);
+    border: 1px solid rgba(154,160,195,.25); border-radius: 12px;
+    padding: 12px 14px; color: var(--text); font-size: .95rem; outline: none;
+    font-family: inherit; transition: border-color .2s, box-shadow .2s;
+  }
+  .form-row textarea { flex-basis: 100%; resize: vertical; min-height: 60px; }
+  .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,.2); }
+  .form-row input::placeholder, .form-row textarea::placeholder { color: #5c6184; }
+  button { cursor: pointer; border: none; border-radius: 12px; font-weight: 700;
+    transition: transform .15s, box-shadow .2s, background .2s; font-family: inherit; }
+  button:active { transform: scale(.96); }
+  .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff; padding: 12px 24px; font-size: .95rem;
+    box-shadow: 0 8px 24px rgba(139,92,246,.35); }
+  .btn-primary:hover { box-shadow: 0 10px 34px rgba(139,92,246,.6); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .btn-ok { background: rgba(52,211,153,.15); color: var(--live); border: 1px solid rgba(52,211,153,.4); padding: 7px 14px; font-size: .8rem; }
+  .btn-ok:hover { background: var(--live); color: #06281c; }
+  .btn-no { background: rgba(248,113,113,.12); color: var(--danger); border: 1px solid rgba(248,113,113,.4); padding: 7px 14px; font-size: .8rem; }
+  .btn-no:hover { background: var(--danger); color: #fff; }
+  .hint { font-size: .78rem; color: var(--muted); margin-top: 12px; }
+
+  /* ===== CONTROLS ===== */
+  .controls { max-width: 1200px; margin: 0 auto 24px; padding: 0 24px;
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .search { flex: 1 1 260px; background: var(--card);
+    border: 1px solid rgba(154,160,195,.25); border-radius: 12px;
+    padding: 11px 16px; color: var(--text); font-size: .95rem; outline: none; }
+  .search:focus { border-color: var(--accent); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: var(--card); border: 1px solid rgba(154,160,195,.25);
+    color: var(--muted); padding: 8px 16px; border-radius: 999px; font-size: .85rem; }
+  .chip.active { background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-color: transparent; color: #fff; font-weight: 700; }
+
+  /* ===== GRID ===== */
+  .section-title { max-width: 1200px; margin: 10px auto 18px; padding: 0 24px;
+    font-size: 1.15rem; font-weight: 700; color: var(--muted); }
+  .grid { max-width: 1200px; margin: 0 auto 50px; padding: 0 24px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+  .card { background: var(--card); border: 1px solid rgba(154,160,195,.12);
+    border-radius: var(--radius); overflow: hidden;
+    transition: transform .25s, border-color .25s, box-shadow .25s;
+    display: flex; flex-direction: column;
+    animation: cardPop .45s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes cardPop { from { transform: translateY(20px) scale(.96); opacity: 0; } }
+  .card:hover { transform: translateY(-5px); border-color: rgba(139,92,246,.5);
+    box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .thumb { position: relative; aspect-ratio: 16/9;
+    background: linear-gradient(135deg, #232a4d, #2a1f4d);
+    display: flex; align-items: center; justify-content: center; font-size: 2.4rem; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .badge { position: absolute; top: 10px; left: 10px;
+    background: rgba(11,14,26,.85); border: 1px solid rgba(154,160,195,.4);
+    color: var(--muted); font-size: .72rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; display: flex; align-items: center; gap: 6px; }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--offline); }
+  .badge.live { border-color: rgba(52,211,153,.5); color: var(--live); }
+  .badge.live .dot { background: var(--live); animation: pulse 1.6s infinite; }
+  .badge.pending { border-color: rgba(251,191,36,.5); color: var(--warn); }
+  .badge.pending .dot { background: var(--warn); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card-title { font-weight: 700; font-size: 1rem; line-height: 1.35; }
+  .card-meta { font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+  .card-meta .tag { background: var(--bg2); border-radius: 6px; padding: 2px 8px; }
+  .card-note { font-size: .8rem; color: var(--warn); background: rgba(251,191,36,.08);
+    border-left: 3px solid var(--warn); padding: 6px 10px; border-radius: 0 8px 8px 0; }
+  .card-actions { display: flex; gap: 8px; margin-top: auto; }
+  .btn-play { flex: 1; background: var(--bg2); color: var(--text);
+    border: 1px solid rgba(139,92,246,.4); padding: 9px; font-size: .85rem;
+    text-decoration: none; text-align: center; border-radius: 10px; }
+  .btn-play:hover { background: var(--accent); border-color: var(--accent); }
+  .empty { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 60px 20px; }
+  .empty .big { font-size: 3rem; margin-bottom: 12px; }
+
+  /* ===== ADMIN MODAL ===== */
+  .modal-back { position: fixed; inset: 0; z-index: 150;
+    background: rgba(5,7,15,.8); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn .25s; }
+  .modal-back.hidden { display: none; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  .modal { background: var(--card); border: 1px solid rgba(139,92,246,.4);
+    border-radius: 22px; width: 100%; max-width: 860px; max-height: 88vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: modalIn .35s cubic-bezier(.2,.9,.3,1.1);
+    box-shadow: 0 30px 90px rgba(0,0,0,.7); }
+  @keyframes modalIn { from { transform: translateY(40px) scale(.95); opacity: 0; } }
+  .modal-head { display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px; border-bottom: 1px solid rgba(154,160,195,.15); }
+  .modal-head h3 { font-size: 1.1rem; }
+  .modal-body { padding: 20px 22px; overflow-y: auto; flex: 1; }
+  .modal-tabs { display: flex; gap: 8px; padding: 14px 22px 0; flex-wrap: wrap; }
+  .mtab { background: var(--bg2); border: 1px solid rgba(154,160,195,.25);
+    color: var(--muted); padding: 8px 16px; border-radius: 10px; font-size: .85rem; }
+  .mtab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .req-row { display: flex; align-items: center; gap: 12px; padding: 12px;
+    background: var(--bg2); border-radius: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .req-row .info { flex: 1; min-width: 180px; }
+  .req-row .name { font-weight: 700; font-size: .92rem; }
+  .req-row .sub { font-size: .78rem; color: var(--muted); word-break: break-all; }
+  .admin-list { display: flex; flex-direction: column; gap: 8px; }
+  .admin-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    background: var(--bg2); border-radius: 10px; font-size: .85rem; }
+  .admin-item .grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ===== TOAST ===== */
+  .toast { position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(140px);
+    background: var(--card); border: 1px solid var(--accent);
+    padding: 12px 24px; border-radius: 12px; font-size: .9rem; z-index: 400;
+    transition: transform .35s cubic-bezier(.2,.9,.3,1.2);
+    box-shadow: 0 12px 30px rgba(0,0,0,.5); max-width: 90vw; text-align:center; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-color: var(--danger); }
+  .toast.ok { border-color: var(--live); }
+
+  footer { text-align: center; padding: 30px; color: var(--muted); font-size: .8rem;
+    border-top: 1px solid rgba(154,160,195,.1); }
+
+  @media (max-width: 640px) {
+    header { padding: 14px 18px; flex-direction: column; gap: 10px; }
+    .hero { padding: 36px 14px 26px; }
+    .panel, .controls, .grid, .section-title { padding-left: 14px; padding-right: 14px; }
+    .grid { grid-template-columns: 1fr; }
+    .gate-card { padding: 36px 26px; margin: 0 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- GİRİŞ KAPISI -->
+<div class="gate" id="gate">
+  <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+  <div class="gate-grid"></div>
+  <div class="gate-card" id="gateCard">
+    <div class="gate-logo">Wyrecs</div>
+    <div class="gate-sub">Kaliteli Roblox oyunlarının istek platformu<br>Sadece seçkin oyunlar listelenir</div>
+    <input class="gate-input" id="gatePass" type="password" placeholder="ŞİFRE" autocomplete="off" />
+    <div class="gate-error" id="gateError"></div>
+    <button class="btn-primary" id="gateBtn" style="width:100%">GİR →</button>
+    <div class="gate-hint">İstek girmek için şifre yeterli — ekleme sadece admin onayıyla.</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Wyrecs<span>roblox game</span></div>
+  <div class="header-right">
+    <div class="stats-badge">
+      <div><b id="countAll">0</b> oyun</div>
+      <div><b id="countReq">0</b> istek</div>
+      <div><b id="countLive">0</b> aktif</div>
+    </div>
+    <button class="icon-btn" id="btnRefresh" title="Canlı verileri yenile">🔄</button>
+    <button class="icon-btn" id="btnAdmin" title="Admin paneli">⚙️ Admin</button>
+    <button class="icon-btn" id="btnLock">🔒 Kilitle</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1><span class="typed-wrap" id="typed"></span></h1>
+  <p>Beğendiğin kaliteli Roblox oyununu iste — admin onayladığında listeye düşer. Burada sadece seçkin oyunlar var.</p>
+
+  <div class="panel">
+    <h2>🎮 Oyun İste</h2>
+    <div class="form-row">
+      <input id="reqName" type="text" placeholder="Oyun adı" />
+      <input id="reqLink" type="text" placeholder="Roblox linki (opsiyonel)" />
+    </div>
+    <div class="form-row" style="margin-top:10px">
+      <textarea id="reqNote" placeholder="Neden bu oyun? (opsiyonel, admin görür)"></textarea>
+    </div>
+    <div class="form-row" style="margin-top:12px">
+      <button id="btnRequest" class="btn-primary">İsteği Gönder</button>
+    </div>
+    <div class="hint">İsteğin admin tarafından incelenir. Onaylanırsa oyun otomatik Roblox verileriyle (isim, oyuncu sayısı, kapak) listeye eklenir.</div>
+  </div>
+</section>
+
+<section class="controls">
+  <input id="searchBox" class="search" type="text" placeholder="Oyun veya istek ara..." />
+  <div class="chips" id="chips">
+    <button class="chip active" data-filter="all">Tümü</button>
+    <button class="chip" data-filter="live">Şu an aktif</button>
+    <button class="chip" data-filter="recent">Son eklenen</button>
+    <button class="chip" data-filter="name">İsme göre</button>
+  </div>
+</section>
+
+<div class="section-title">✅ Onaylı Oyunlar</div>
+<main class="grid" id="grid"></main>
+
+<div class="section-title">⏳ Bekleyen İstekler</div>
+<main class="grid" id="reqGrid"></main>
+
+<footer>Wyrecs — sadece kaliteli Roblox oyunları • Firebase + Roblox API</footer>
+<div class="toast" id="toast"></div>
+
+<!-- ADMIN MODAL -->
+<div class="modal-back hidden" id="adminModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>⚙️ Admin Paneli</h3>
+      <button class="icon-btn" id="adminClose">✕ Kapat</button>
+    </div>
+    <div id="adminLogin" style="padding:30px 22px; text-align:center;">
+      <p style="color:var(--muted);margin-bottom:16px">Admin şifreni gir:</p>
+      <div class="form-row" style="max-width:340px;margin:0 auto">
+        <input id="adminPassInput" type="password" placeholder="Admin şifresi" style="text-align:center;letter-spacing:4px" />
+      </div>
+      <div class="gate-error" id="adminError" style="margin-top:8px"></div>
+      <button class="btn-primary" id="adminLoginBtn" style="margin-top:10px">Giriş Yap</button>
+    </div>
+    <div id="adminContent" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div class="modal-tabs">
+        <button class="mtab active" data-tab="requests">📥 İstekler</button>
+        <button class="mtab" data-tab="add">➕ Oyun Ekle</button>
+        <button class="mtab" data-tab="games">🗂 Oyunlar</button>
+        <button class="mtab" data-tab="pass">🔑 Şifreler</button>
+      </div>
+      <div class="modal-body" id="adminBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const CFG = (window.WYRECS_CONFIG || {});
+  const DB_URL = (CFG.DB_URL || "").replace(/\/+$/, "");
+  const DB_READY = DB_URL && !DB_URL.includes("PASTE_FIREBASE_URL_HERE");
+
+  const DEFAULT_VIEWER = "wyrecs2024";
+  const DEFAULT_ADMIN = "wyrecsadmin";
+
+  let viewerPass = sessionStorage.getItem("wyrecs_pass") || "";
+  let adminPass = sessionStorage.getItem("wyrecs_admin") || "";
+  let isAdmin = false;
+  let games = [], requests = [], dbConfig = {};
+  let filter = "all", query = "", adminTab = "requests";
+  const $ = (s) => document.querySelector(s);
+
+  // ============ FIREBASE RTDB (REST) ============
+  async function rdbGet(p) {
+    const r = await fetch(`${DB_URL}${p}.json`);
+    if (!r.ok) throw new Error("DB " + r.status);
+    return r.json();
+  }
+  async function rdbPut(p, v) {
+    const r = await fetch(`${DB_URL}${p}.json`, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(v) });
+    if (!r.ok) throw new Error("DB " + r.status);
+    return r.json();
+  }
+  async function sha256(t) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+  }
+
+  async function ensureConfig() {
+    let c = await rdbGet("/config");
+    if (!c || typeof c !== "object") {
+      c = {
+        viewer_hash: await sha256(DEFAULT_VIEWER),
+        admin_hash: await sha256(DEFAULT_ADMIN),
+      };
+      await rdbPut("/config", c);
+    }
+    dbConfig = c;
+  }
+
+  // ============ ROBLOX LOOKUP (CORS proxy ile) ============
+  async function fetchJson(url) {
+    try { const r = await fetch(url); if (r.ok) return await r.json(); } catch (e) {}
+    for (const p of [
+      "https://api.allorigins.win/raw?url=",
+      "https://corsproxy.io/?url=",
+    ]) {
+      try {
+        const r = await fetch(p + encodeURIComponent(url));
+        if (r.ok) return await r.json();
+      } catch (e) {}
+    }
+    return null;
+  }
+  function extractPlaceId(text) {
+    const s = (text || "").trim();
+    let m = s.match(/(?:games|places)\/(\d+)/i) || s.match(/[?&]placeId=(\d+)/i);
+    if (m) return m[1];
+    m = s.match(/^(\d{4,})$/);
+    return m ? m[1] : null;
+  }
+  async function robloxLookup(placeId) {
+    if (!placeId) return null;
+    const uni = await fetchJson(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`);
+    const uid = uni && uni.universeId;
+    if (!uid) return null;
+    const g = await fetchJson(`https://games.roblox.com/v1/games?universeIds=${uid}`);
+    const item = g && g.data && g.data[0];
+    if (!item) return null;
+    let thumb = null;
+    const th = await fetchJson(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${uid}&size=512x512&format=Png&isCircular=false`);
+    if (th && th.data && th.data[0]) thumb = th.data[0].imageUrl;
+    const cr = item.creator;
+    return {
+      name: item.name,
+      creator: cr && cr.name ? cr.name : (typeof cr === "string" ? cr : null),
+      playing: item.playing ?? null,
+      maxPlayers: item.maxPlayers ?? null,
+      visits: item.visits ?? null,
+      universeId: uid,
+      placeId: String(placeId),
+      thumb,
+    };
+  }
+  const newId = (p) => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // ============ VERİ ============
+  async function loadAll() {
+    if (!DB_READY) return;
+    const [g, r] = await Promise.all([rdbGet("/games"), rdbGet("/requests")]);
+    games = Array.isArray(g) ? g : [];
+    requests = Array.isArray(r) ? r : [];
+    render();
+  }
+  async function saveGames() { await rdbPut("/games", games); }
+  async function saveRequests() { await rdbPut("/requests", requests); }
+
+  // ============ GİRİŞ ============
+  function showGate() { $("#gate").classList.remove("hidden"); setTimeout(() => $("#gatePass").focus(), 300); }
+  function hideGate() { $("#gate").classList.add("hidden"); }
+  function gateError(msg) {
+    $("#gateError").textContent = msg;
+    const card = $("#gateCard");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  }
+
+  async function tryUnlock() {
+    const val = $("#gatePass").value;
+    if (!val) return;
+    if (!DB_READY) { gateError("Site henüz Firebase'e bağlanmadı (config.js)."); return; }
+    const h = await sha256(val);
+    if (h === dbConfig.viewer_hash || h === dbConfig.admin_hash) {
+      viewerPass = val;
+      sessionStorage.setItem("wyrecs_pass", val);
+      isAdmin = (h === dbConfig.admin_hash);
+      if (isAdmin) { adminPass = val; sessionStorage.setItem("wyrecs_admin", val); }
+      hideGate(); await loadAll();
+    } else {
+      gateError("Yanlış şifre, tekrar dene.");
+      $("#gatePass").value = ""; $("#gatePass").focus();
+    }
+  }
+  $("#gateBtn").addEventListener("click", tryUnlock);
+  $("#gatePass").addEventListener("keydown", e => { if (e.key === "Enter") tryUnlock(); });
+  $("#btnLock").addEventListener("click", () => {
+    sessionStorage.removeItem("wyrecs_pass"); sessionStorage.removeItem("wyrecs_admin");
+    location.reload();
+  });
+
+  // ============ TİPİNG ============
+  (function typeLoop() {
+    const words = ["Adopt Me! 🐶","MM2 🔪","Blox Fruits 🍈","Tower of Hell 🗼","Natural Disaster Survival 🌪️","Murder Mystery 🕵️","Royale High 👑","Work at a Pizza Place 🍕","Pet Simulator 99 🐾","Blade Ball ⚔️"];
+    const el = $("#typed");
+    const chars = words.map(w => Array.from(w));
+    let w = 0, i = 0, del = false;
+    (function tick() {
+      const word = chars[w];
+      el.textContent = word.slice(0, i).join("");
+      if (!del && i < word.length) { i++; setTimeout(tick, 70 + Math.random() * 60); }
+      else if (!del) { del = true; setTimeout(tick, 1800); }
+      else if (i > 0) { i--; setTimeout(tick, 35); }
+      else { del = false; w = (w + 1) % words.length; setTimeout(tick, 400); }
+    })();
+  })();
+
+  // ============ TOAST ============
+  let toastTimer;
+  function toast(msg, type) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.className = "toast show" + (type === "error" ? " error" : type === "ok" ? " ok" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  // ============ RENDER ============
+  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+  function placeIdOf(g) { const m = String(g.placeId || "").match(/(\d{4,})/); return m ? m[1] : ""; }
+
+  function render() {
+    $("#countAll").textContent = games.length;
+    $("#countReq").textContent = requests.length;
+    $("#countLive").textContent = games.filter(g => (g.playing ?? 0) > 0).length;
+
+    let list = [...games];
+    if (filter === "live") list = list.filter(g => (g.playing ?? 0) > 0);
+    if (filter === "recent") list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    if (filter === "name") list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "tr"));
+    if (query) {
+      const q = query.toLowerCase();
+      list = list.filter(g => (g.name || "").toLowerCase().includes(q) || String(g.placeId || "").includes(q) || (g.creator || "").toLowerCase().includes(q));
+    }
+    $("#grid").innerHTML = list.length ? list.map((g, idx) => gameCard(g, idx)).join("") :
+      `<div class="empty"><div class="big">🎮</div><div>Henüz onaylı oyun yok — ilk isteği sen yap!</div></div>`;
+
+    let reqs = [...requests];
+    if (query) {
+      const q = query.toLowerCase();
+      reqs = reqs.filter(r => (r.name || "").toLowerCase().includes(q) || (r.note || "").toLowerCase().includes(q) || (r.link || "").toLowerCase().includes(q));
+    }
+    $("#reqGrid").innerHTML = reqs.length ? reqs.map((r, idx) => reqCard(r, idx)).join("") :
+      `<div class="empty"><div class="big">📭</div><div>Bekleyen istek yok.</div></div>`;
+  }
+
+  function badgeHtml(playing) {
+    if (playing == null) return `<span class="badge"><span class="dot"></span>bilgi yok</span>`;
+    const live = playing > 0;
+    return `<span class="badge ${live ? "live" : ""}"><span class="dot"></span>${live ? playing.toLocaleString("tr") + " online" : "şu an kapalı"}</span>`;
+  }
+
+  function gameCard(g, idx) {
+    const pid = placeIdOf(g);
+    const url = pid ? `https://www.roblox.com/games/${pid}` : "#";
+    return `<article class="card" style="animation-delay:${Math.min(idx * 40, 400)}ms">
+      <div class="thumb">
+        ${g.thumb ? `<img src="${esc(g.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : "🎮"}
+        ${badgeHtml(g.playing)}
+      </div>
+      <div class="card-body">
+        <div class="card-title">${esc(g.name)}</div>
+        <div class="card-meta">
+          ${g.genre ? `<span class="tag">${esc(g.genre)}</span>` : ""}
+          ${pid ? `<span class="tag">ID: ${pid}</span>` : ""}
+          ${g.creator ? `<span class="tag">by ${esc(g.creator)}</span>` : ""}
+          ${g.visits ? `<span class="tag">👁 ${Number(g.visits).toLocaleString("tr")}</span>` : ""}
+        </div>
+        ${g.note ? `<div class="card-note">💬 ${esc(g.note)}</div>` : ""}
+        <div class="card-actions">
+          ${url !== "#" ? `<a class="btn-play" href="${esc(url)}" target="_blank" rel="noopener">Roblox'ta Oyna</a>` : ""}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function reqCard(r, idx) {
+    const pid = r.placeId || extractPlaceId(r.link);
+    const url = r.link && /^https?:/i.test(r.link) ? r.link : (pid ? `https://www.roblox.com/games/${pid}` : "#");
+    const info = r.info || {};
+    return `<article class="card" style="animation-delay:${Math.min(idx * 40, 400)}ms; opacity:.85">
+      <div class="thumb">
+        ${info.thumb ? `<img src="${esc(info.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : "⏳"}
+        <span class="badge pending"><span class="dot"></span>admin onayı bekliyor</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${esc(r.name)}</div>
+        <div class="card-meta">
+          ${pid ? `<span class="tag">ID: ${pid}</span>` : ""}
+          ${info.playing != null ? `<span class="tag">${Number(info.playing).toLocaleString("tr")} online</span>` : ""}
+          <span class="tag">${new Date(r.createdAt).toLocaleDateString("tr-TR")}</span>
+        </div>
+        ${r.note ? `<div class="card-note">💬 ${esc(r.note)}</div>` : ""}
+        <div class="card-actions">
+          ${url !== "#" ? `<a class="btn-play" href="${esc(url)}" target="_blank" rel="noopener">Linke Git</a>` : `<span class="btn-play" style="opacity:.5">Link yok</span>`}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  // ============ OYUN İSTE ============
+  $("#btnRequest").addEventListener("click", async () => {
+    if (!DB_READY) { toast("Site henüz Firebase'e bağlanmadı.", "error"); return; }
+    if (!viewerPass) { toast("Önce giriş yapmalısın.", "error"); showGate(); return; }
+    const name = $("#reqName").value.trim();
+    const link = $("#reqLink").value.trim();
+    const note = $("#reqNote").value.trim();
+    if (!name && !link) { toast("Oyun adı veya link gir.", "error"); return; }
+    const btn = $("#btnRequest");
+    btn.disabled = true; btn.textContent = "Gönderiliyor...";
+    try {
+      const placeId = extractPlaceId(link) || extractPlaceId(name);
+      const info = await robloxLookup(placeId);
+      const req = {
+        id: newId("req"),
+        name: (name || (info && info.name) || link || "İsimsiz istek").slice(0, 120),
+        link: link.slice(0, 300),
+        placeId,
+        note: note.slice(0, 300),
+        createdAt: Date.now(),
+        info,
+      };
+      requests.unshift(req);
+      await saveRequests();
+      render();
+      $("#reqName").value = ""; $("#reqLink").value = ""; $("#reqNote").value = "";
+      toast("İsteğin alındı! Admin onaylayınca listeye eklenecek.", "ok");
+    } catch (e) {
+      toast("Bir hata oluştu: " + e.message, "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "İsteği Gönder";
+    }
+  });
+
+  // ============ ARAMA / FİLTRE ============
+  $("#searchBox").addEventListener("input", e => { query = e.target.value; render(); });
+  $("#chips").addEventListener("click", e => {
+    const btn = e.target.closest(".chip"); if (!btn) return;
+    document.querySelectorAll("#chips .chip").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active"); filter = btn.dataset.filter; render();
+  });
+
+  // ============ CANLI YENİLE ============
+  $("#btnRefresh").addEventListener("click", async () => {
+    if (!DB_READY || !viewerPass) { toast("Önce giriş yap.", "error"); return; }
+    toast("Canlı veriler yenileniyor...");
+    let n = 0;
+    for (const g of games) {
+      const pid = placeIdOf(g);
+      if (!pid) continue;
+      const info = await robloxLookup(pid);
+      if (info) {
+        Object.assign(g, { name: info.name || g.name, creator: info.creator, playing: info.playing, maxPlayers: info.maxPlayers, visits: info.visits, thumb: info.thumb || g.thumb, universeId: info.universeId });
+        n++;
+      }
+    }
+    await saveGames(); await loadAll();
+    toast(n ? `${n} oyunun verisi güncellendi.` : "Güncellenecek veri bulunamadı.", "ok");
+  });
+
+  // ============ ADMIN ============
+  const adminModal = $("#adminModal");
+  function openAdmin() {
+    if (!DB_READY) { toast("Site henüz Firebase'e bağlanmadı.", "error"); return; }
+    adminModal.classList.remove("hidden");
+    if (isAdmin) { showAdminContent(); }
+    else {
+      $("#adminLogin").style.display = "block";
+      $("#adminContent").classList.add("hidden");
+      $("#adminPassInput").value = "";
+      setTimeout(() => $("#adminPassInput").focus(), 100);
+    }
+  }
+  function closeAdmin() { adminModal.classList.add("hidden"); }
+  function showAdminContent() {
+    $("#adminLogin").style.display = "none";
+    $("#adminContent").classList.remove("hidden");
+    renderAdmin();
+  }
+  $("#btnAdmin").addEventListener("click", openAdmin);
+  $("#adminClose").addEventListener("click", closeAdmin);
+  adminModal.addEventListener("click", e => { if (e.target === adminModal) closeAdmin(); });
+
+  async function adminLogin() {
+    const val = $("#adminPassInput").value;
+    if (!val) return;
+    const h = await sha256(val);
+    if (h === dbConfig.admin_hash) {
+      isAdmin = true; adminPass = val;
+      sessionStorage.setItem("wyrecs_admin", val);
+      $("#adminError").textContent = "";
+      showAdminContent();
+    } else {
+      $("#adminError").textContent = "Yanlış admin şifresi.";
+      $("#adminPassInput").value = "";
+    }
+  }
+  $("#adminLoginBtn").addEventListener("click", adminLogin);
+  $("#adminPassInput").addEventListener("keydown", e => { if (e.key === "Enter") adminLogin(); });
+
+  document.querySelectorAll(".mtab").forEach(t => t.addEventListener("click", () => {
+    document.querySelectorAll(".mtab").forEach(x => x.classList.remove("active"));
+    t.classList.add("active"); adminTab = t.dataset.tab; renderAdmin();
+  }));
+
+  async function renderAdmin() {
+    await loadAll();
+    const body = $("#adminBody");
+
+    if (adminTab === "requests") {
+      body.innerHTML = `
+        <div class="hint" style="margin-bottom:14px">Onaylanan istek Roblox verileriyle otomatik oyuna dönüşür. ${requests.length} istek bekliyor.</div>
+        <div class="admin-list">
+          ${requests.length ? requests.map(r => `
+            <div class="req-row">
+              <div class="info">
+                <div class="name">${esc(r.name)}</div>
+                <div class="sub">${esc(r.link || "linksiz")} ${r.note ? "• " + esc(r.note) : ""}</div>
+              </div>
+              <button class="btn-ok" data-act="approve" data-id="${r.id}">✅ Onayla</button>
+              <button class="btn-no" data-act="reject" data-id="${r.id}">❌ Reddet</button>
+            </div>`).join("") : `<div class="empty" style="padding:30px"><div class="big">📭</div>Bekleyen istek yok.</div>`}
+        </div>`;
+      body.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {
+        b.disabled = true;
+        if (b.dataset.act === "approve") {
+          const r = requests.find(x => x.id === b.dataset.id);
+          const info = r && (r.info && r.info.name ? r.info : await robloxLookup(r.placeId || extractPlaceId(r.link)));
+          const game = {
+            id: newId("game"),
+            name: (info && info.name) || r.name,
+            placeId: String((info && info.placeId) || r.placeId || ""),
+            universeId: info && info.universeId,
+            creator: info && info.creator,
+            playing: info && info.playing,
+            maxPlayers: info && info.maxPlayers,
+            visits: info && info.visits,
+            thumb: info && info.thumb,
+            genre: "",
+            note: r.note || "",
+            createdAt: Date.now(),
+          };
+          games.unshift(game);
+          requests = requests.filter(x => x.id !== r.id);
+          await Promise.all([saveGames(), saveRequests()]);
+          toast(`"${game.name}" onaylandı ve eklendi!`, "ok");
+        } else {
+          requests = requests.filter(x => x.id !== b.dataset.id);
+          await saveRequests();
+          toast("İstek silindi.");
+        }
+        renderAdmin();
+      }));
+    }
+
+    if (adminTab === "add") {
+      body.innerHTML = `
+        <div class="hint" style="margin-bottom:14px">Roblox linkini yapıştır — isim, oyuncu sayısı ve kapak otomatik çekilir.</div>
+        <div class="panel" style="margin:0;box-shadow:none">
+          <div class="form-row">
+            <input id="admLink" type="text" placeholder="Roblox oyun linki" />
+            <input id="admName" type="text" placeholder="İsim (boş bırakılabilir)" />
+          </div>
+          <div class="form-row" style="margin-top:10px">
+            <select id="admGenre"><option value="">Tür seç...</option><option>Simulator</option><option>Obby / Parkur</option><option>Savaş / FPS</option><option>Horror</option><option>RP / Roleplay</option><option>Tycoon</option><option>Racing</option><option>PvP / Arena</option><option>Diğer</option></select>
+          </div>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn-primary" id="admAddBtn">Oyun Ekle</button>
+          </div>
+        </div>`;
+      $("#admAddBtn").addEventListener("click", async () => {
+        const btn = $("#admAddBtn");
+        btn.disabled = true; btn.textContent = "Ekleniyor...";
+        const link = $("#admLink").value.trim();
+        const name = $("#admName").value.trim();
+        const genre = $("#admGenre").value;
+        const placeId = extractPlaceId(link) || extractPlaceId(name);
+        const info = await robloxLookup(placeId);
+        const gname = name || (info && info.name) || link || "İsimsiz oyun";
+        if (placeId && games.some(g => placeIdOf(g) === placeId)) {
+          btn.disabled = false; btn.textContent = "Oyun Ekle";
+          toast("Bu oyun zaten listede.", "error"); return;
+        }
+        games.unshift({
+          id: newId("game"), name: gname.slice(0,120), placeId: String(placeId || ""),
+          universeId: info && info.universeId, creator: info && info.creator,
+          playing: info && info.playing, maxPlayers: info && info.maxPlayers,
+          visits: info && info.visits, thumb: info && info.thumb,
+          genre, note: "", createdAt: Date.now(),
+        });
+        await saveGames();
+        btn.disabled = false; btn.textContent = "Oyun Ekle";
+        $("#admLink").value = ""; $("#admName").value = "";
+        toast(`"${gname}" eklendi!`, "ok");
+        renderAdmin();
+      });
+    }
+
+    if (adminTab === "games") {
+      body.innerHTML = `
+        <div class="hint" style="margin-bottom:14px">Listedeki ${games.length} oyun. Silmek için butona bas.</div>
+        <div class="admin-list">
+          ${games.map(g => `
+            <div class="admin-item">
+              <span>${g.thumb ? `<img src="${esc(g.thumb)}" style="width:64px;height:36px;object-fit:cover;border-radius:6px" onerror="this.remove()">` : "🎮"}</span>
+              <span class="grow"><b>${esc(g.name)}</b> <span style="color:var(--muted)">• ${esc(placeIdOf(g))}</span></span>
+              <button class="btn-no" data-del="${g.id}" style="padding:5px 12px">Sil</button>
+            </div>`).join("")}
+        </div>`;
+      body.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+        if (!confirm("Bu oyunu silmek istediğine emin misin?")) return;
+        games = games.filter(g => g.id !== b.dataset.del);
+        await saveGames();
+        toast("Oyun silindi.");
+        renderAdmin();
+      }));
+    }
+
+    if (adminTab === "pass") {
+      body.innerHTML = `
+        <div class="hint" style="margin-bottom:16px">Şifreleri değiştirebilirsin. Değişiklik anında herkese yansır.</div>
+        <div class="panel" style="margin:0;box-shadow:none">
+          <div class="form-row">
+            <input id="passViewer" type="text" placeholder="Yeni izleyici/istek şifresi" />
+            <input id="passAdmin" type="text" placeholder="Yeni admin şifresi" />
+          </div>
+          <div class="form-row" style="margin-top:12px">
+            <button class="btn-primary" id="passSave">Şifreleri Kaydet</button>
+          </div>
+          <div class="hint">Boş bıraktığın şifre değişmez. ⚠️ Admin şifresini değiştirirsen tekrar giriş yapman gerekir.</div>
+        </div>`;
+      $("#passSave").addEventListener("click", async () => {
+        const vp = $("#passViewer").value.trim();
+        const ap = $("#passAdmin").value.trim();
+        try {
+          if (vp) dbConfig.viewer_hash = await sha256(vp);
+          if (ap) { dbConfig.admin_hash = await sha256(ap); isAdmin = true; }
+          await rdbPut("/config", dbConfig);
+          if (vp && viewerPass === DEFAULT_VIEWER) { viewerPass = vp; sessionStorage.setItem("wyrecs_pass", vp); }
+          toast("Şifreler güncellendi!", "ok");
+        } catch (e) { toast("Hata: " + e.message, "error"); }
+      });
+    }
+  }
+
+  // ============ BAŞLAT ============
+  (async function init() {
+    if (!DB_READY) {
+      toast("⚠️ config.js içine Firebase Database URL'si girilmedi — site şu an çalışmaz.", "error");
+      showGate();
+      return;
+    }
+    try {
+      await ensureConfig();
+      if (viewerPass) {
+        const h = await sha256(viewerPass);
+        if (h === dbConfig.viewer_hash || h === dbConfig.admin_hash) {
+          isAdmin = (h === dbConfig.admin_hash);
+          await loadAll();
+          return;
+        }
+        sessionStorage.removeItem("wyrecs_pass"); sessionStorage.removeItem("wyrecs_admin");
+      }
+      showGate();
+    } catch (e) {
+      toast("Firebase'e bağlanılamadı: " + e.message, "error");
+      showGate();
+    }
+  })();
+})();
+</script>
+</body>
+</html>
