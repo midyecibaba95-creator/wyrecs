@@ -334,6 +334,7 @@ body.entered .grid { animation-delay: .2s; }
       <div><b id="countLive">0</b> aktif</div>
     </div>
     <button class="icon-btn" id="btnRefresh" title="Canlı verileri yenile">🔄</button>
+    <button class="icon-btn" id="btnAdmin" title="Admin paneli">⚙️ Admin</button>
     <button class="icon-btn" id="btnLock">🔒 Kilitle</button>
   </div>
 </header>
@@ -392,7 +393,7 @@ body.entered .grid { animation-delay: .2s; }
       <div class="gate-error" id="adminError" style="margin-top:8px"></div>
       <button class="btn-primary" id="adminLoginBtn" style="margin-top:10px">Giriş Yap</button>
     </div>
-    <div id="adminContent" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+    <div id="adminContent" class="hidden" style="display:none;flex-direction:column;flex:1;min-height:0;">
       <div class="modal-tabs">
         <button class="mtab active" data-tab="requests">📥 İstekler</button>
         <button class="mtab" data-tab="add">➕ Oyun Ekle</button>
@@ -742,7 +743,9 @@ body.entered .grid { animation-delay: .2s; }
     if (isAdmin) { showAdminContent(); }
     else {
       $("#adminLogin").style.display = "block";
-      $("#adminContent").classList.add("hidden");
+      const ac = $("#adminContent");
+      ac.classList.add("hidden");
+      ac.style.display = "none";
       $("#adminPassInput").value = "";
       setTimeout(() => $("#adminPassInput").focus(), 100);
     }
@@ -750,9 +753,12 @@ body.entered .grid { animation-delay: .2s; }
   function closeAdmin() { adminModal.classList.add("hidden"); }
   function showAdminContent() {
     $("#adminLogin").style.display = "none";
-    $("#adminContent").classList.remove("hidden");
+    const ac = $("#adminContent");
+    ac.classList.remove("hidden");
+    ac.style.display = "flex";
     renderAdmin();
   }
+  $("#btnAdmin").addEventListener("click", openAdmin);
   // Gizli admin girişi: logo'ya çift tıkla (ana sayfa + giriş ekranı) veya #admin
   document.querySelector(".logo").addEventListener("dblclick", openAdmin);
   document.querySelector(".gate-logo").addEventListener("dblclick", openAdmin);
