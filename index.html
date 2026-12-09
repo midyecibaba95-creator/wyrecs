@@ -334,7 +334,6 @@ body.entered .grid { animation-delay: .2s; }
       <div><b id="countLive">0</b> aktif</div>
     </div>
     <button class="icon-btn" id="btnRefresh" title="Canlı verileri yenile">🔄</button>
-    <button class="icon-btn" id="btnAdmin" title="Admin paneli">⚙️ Admin</button>
     <button class="icon-btn" id="btnLock">🔒 Kilitle</button>
   </div>
 </header>
@@ -754,7 +753,9 @@ body.entered .grid { animation-delay: .2s; }
     $("#adminContent").classList.remove("hidden");
     renderAdmin();
   }
-  $("#btnAdmin").addEventListener("click", openAdmin);
+  // Gizli admin girişi: logo'ya çift tıkla veya siteye #admin ile gir
+  document.querySelector(".logo").addEventListener("dblclick", openAdmin);
+  if (location.hash === "#admin") openAdmin();
   $("#adminClose").addEventListener("click", closeAdmin);
   adminModal.addEventListener("click", e => { if (e.target === adminModal) closeAdmin(); });
 
