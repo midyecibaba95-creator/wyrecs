@@ -244,7 +244,7 @@ button:active { transform: scale(.96); }
 @keyframes floatY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
 
 /* ===== ADMIN MODAL ===== */
-.modal-back { position: fixed; inset: 0; z-index: 150;
+.modal-back { position: fixed; inset: 0; z-index: 500;
   background: rgba(5,7,15,.8); backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn .25s; }
 .modal-back.hidden { display: none; }
@@ -753,8 +753,17 @@ body.entered .grid { animation-delay: .2s; }
     $("#adminContent").classList.remove("hidden");
     renderAdmin();
   }
-  // Gizli admin girişi: logo'ya çift tıkla veya siteye #admin ile gir
+  // Gizli admin girişi: logo'ya çift tıkla (ana sayfa + giriş ekranı) veya #admin
   document.querySelector(".logo").addEventListener("dblclick", openAdmin);
+  document.querySelector(".gate-logo").addEventListener("dblclick", openAdmin);
+  // Mobil için: logo'ya 3 hızlı dokunuş
+  let tapCount = 0, tapTimer = null;
+  document.querySelector(".logo").addEventListener("touchend", () => {
+    tapCount++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { tapCount = 0; }, 600);
+    if (tapCount >= 3) { tapCount = 0; openAdmin(); }
+  });
   if (location.hash === "#admin") openAdmin();
   $("#adminClose").addEventListener("click", closeAdmin);
   adminModal.addEventListener("click", e => { if (e.target === adminModal) closeAdmin(); });
@@ -765,7 +774,14 @@ body.entered .grid { animation-delay: .2s; }
     if (await passOk(val, "admin")) {
       isAdmin = true; adminPass = val;
       sessionStorage.setItem("wyrecs_admin", val);
+      // Admin girişi site girişini de açar
+      if (!viewerPass) {
+        viewerPass = val;
+        sessionStorage.setItem("wyrecs_pass", val);
+        hideGate();
+      }
       syncAdminUI();
+      await loadAll();
       $("#adminError").textContent = "";
       showAdminContent();
     } else {
